@@ -233,16 +233,20 @@ class ShowWebView : Fragment(R.layout.show_web_view){
             if (url != null) {
                 try {
                     if (url.contains("/login", ignoreCase = true)) {
-                        SyncLogger.log(context, "⚠️ [WEBVIEW] User is on login page ($url). Triggering Session Expired Notification.")
-                        VehicleSyncWorker.showSessionExpiredNotification(context)
+                        SyncLogger.log(context, "⚠️ [WEBVIEW] User is on login page ($url)")
                     } else {
                         val cookies = android.webkit.CookieManager.getInstance().getCookie(url)
-                        if (!cookies.isNullOrEmpty()) {
+                        if (!cookies.isNullOrEmpty() && (cookies.contains("laravel_session") || cookies.contains("XSRF-TOKEN") || cookies.length > 50)) {
                             PreferenceManager.getDefaultSharedPreferences(context)
                                 .edit()
                                 .putString("session_cookies", cookies)
-                                .putBoolean("is_session_expired_notified", false)
                                 .apply()
+
+                            try {
+                                android.webkit.CookieManager.getInstance().setCookie("https://punjab.rescue1122.org", cookies)
+                                android.webkit.CookieManager.getInstance().flush()
+                            } catch (_: Exception) {}
+
                             SyncLogger.log(context, "🔑 [WEBVIEW] Captured valid session cookies (${cookies.length} chars) from URL: $url")
                             VehicleSyncWorker.schedulePeriodicSync(context)
                         }

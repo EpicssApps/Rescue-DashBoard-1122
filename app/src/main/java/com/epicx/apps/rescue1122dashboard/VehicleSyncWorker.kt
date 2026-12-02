@@ -307,15 +307,15 @@ class VehicleSyncWorker(
         return false
     }
 
-    private fun isBusyMaintenanceOrOffDuty(rowContent: String): Boolean {
-        return rowContent.contains("Attendance is not marked", ignoreCase = true) ||
-                rowContent.contains("No Rescuer Associated", ignoreCase = true) ||
-                rowContent.contains("Vehicle status is On Emergency", ignoreCase = true) ||
-                rowContent.contains("On Emergency", ignoreCase = true) ||
-                rowContent.contains("Vehicle status is Maintenance", ignoreCase = true) ||
-                rowContent.contains("Maintenance", ignoreCase = true) ||
-                rowContent.contains("Vehicle status is On Protocol", ignoreCase = true) ||
-                rowContent.contains("On Protocol", ignoreCase = true)
+    private fun isBusyMaintenanceOrOffDuty(statusContent: String): Boolean {
+        return statusContent.contains("Attendance is not marked", ignoreCase = true) ||
+                statusContent.contains("No Rescuer Associated", ignoreCase = true) ||
+                statusContent.contains("Vehicle status is On Emergency", ignoreCase = true) ||
+                statusContent.contains("Vehicle status is Maintenance", ignoreCase = true) ||
+                statusContent.contains("Vehicle status is On Protocol", ignoreCase = true) ||
+                statusContent.contains("On Emergency", ignoreCase = true) ||
+                statusContent.contains("On Protocol", ignoreCase = true) ||
+                statusContent.contains("Maintenance", ignoreCase = true)
     }
 
     private fun extractCleanVehicleName(col1Html: String, fallbackIndex: Int): String {
@@ -417,11 +417,17 @@ class VehicleSyncWorker(
 
                     if (jsonObject != null && jsonObject.has("data")) {
                         val dataArray = jsonObject.getAsJsonArray("data")
+                        if (dataArray == null || dataArray.size() == 0) {
+                            Log.e(TAG, "❌ [AUTH ERROR] Server returned 0 total vehicles in AJAX response. Session EXPIRED!")
+                            return AjaxFetchResult.AuthExpired
+                        }
                         Log.i(TAG, "📊 [DATA TABLE FULL SCAN] Total vehicle entries scanned from server: ${dataArray.size()} (Requested max: 100)")
 
                         for (i in 0 until dataArray.size()) {
                             val rowElement = dataArray.get(i)
                             var vehicleName = ""
+                            var reasonsColText = ""
+                            var availabilityColText = ""
                             val fullRowText = rowElement.toString()
 
                             if (rowElement.isJsonArray) {
@@ -429,6 +435,12 @@ class VehicleSyncWorker(
                                 if (rowCols.size() > 1) {
                                     val col1Html = rowCols.get(1).asString
                                     vehicleName = extractCleanVehicleName(col1Html, i + 1)
+                                }
+                                if (rowCols.size() > 5) {
+                                    reasonsColText = rowCols.get(5).asString
+                                }
+                                if (rowCols.size() > 6) {
+                                    availabilityColText = rowCols.get(6).asString
                                 }
                             }
 
@@ -441,8 +453,12 @@ class VehicleSyncWorker(
                                 continue
                             }
 
-                            val isStaffAppOutOfSync = fullRowText.contains("Staff App is out of sync", ignoreCase = true)
-                            val isIgnoredState = isBusyMaintenanceOrOffDuty(fullRowText)
+                            val statusTextToInspect = "$reasonsColText $availabilityColText"
+
+                            val isStaffAppOutOfSync = statusTextToInspect.contains("Staff App is out of sync", ignoreCase = true) ||
+                                    fullRowText.contains("Staff App is out of sync", ignoreCase = true)
+
+                            val isIgnoredState = isBusyMaintenanceOrOffDuty(statusTextToInspect)
 
                             if (isStaffAppOutOfSync) {
                                 if (isIgnoredState) {
@@ -506,17 +522,22 @@ class VehicleSyncWorker(
         for (row in rows) {
             val cells = row.select("td")
             var vehicleName = ""
+            var reasonsColText = ""
+            var availabilityColText = ""
 
             if (cells.size > 1) {
                 vehicleName = extractCleanVehicleName(cells[1].html(), rowIndex)
+            }
+            if (cells.size > 5) {
+                reasonsColText = cells[5].text()
+            }
+            if (cells.size > 6) {
+                availabilityColText = cells[6].text()
             }
 
             if (vehicleName.isEmpty() || vehicleName.contains("Staff App", ignoreCase = true)) {
                 vehicleName = "Vehicle#$rowIndex"
             }
-
-            val rowText = row.text()
-            val rowHtml = row.html()
 
             if (isExcludedVehicle(vehicleName, excludedCategories, customPrefixesStr)) {
                 Log.i(TAG, "   ⏭️ Row $rowIndex: Vehicle [$vehicleName] -> EXCLUDED BY USER")
@@ -524,14 +545,16 @@ class VehicleSyncWorker(
                 continue
             }
 
-            val isStaffAppOutOfSync = rowText.contains("Staff App is out of sync", ignoreCase = true) ||
-                    rowHtml.contains("Staff App is out of sync", ignoreCase = true)
+            val statusTextToInspect = "$reasonsColText $availabilityColText"
 
-            val isIgnoredState = isBusyMaintenanceOrOffDuty(rowText) || isBusyMaintenanceOrOffDuty(rowHtml)
+            val isStaffAppOutOfSync = statusTextToInspect.contains("Staff App is out of sync", ignoreCase = true) ||
+                    row.text().contains("Staff App is out of sync", ignoreCase = true)
+
+            val isIgnoredState = isBusyMaintenanceOrOffDuty(statusTextToInspect)
 
             if (isStaffAppOutOfSync) {
                 if (isIgnoredState) {
-                    Log.i(TAG, "   ⏭️ Row $rowIndex: Vehicle [$vehicleName] -> OUT OF SYNC BUT IGNORED (On Emergency / Maintenance / Off-duty)")
+                    Log.i(TAG, "   ⏭️ Row $rowIndex: Vehicle [$vehicleName] -> OUT OF SYNC BUT IGNORED")
                 } else {
                     Log.w(TAG, "   ⚠️ Row $rowIndex: Vehicle [$vehicleName] -> REAL OUT OF SYNC!")
                     outOfSyncList.add(vehicleName)
