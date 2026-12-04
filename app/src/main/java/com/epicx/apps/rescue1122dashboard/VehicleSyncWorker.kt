@@ -140,8 +140,8 @@ class VehicleSyncWorker(
         val cookies = prefs.getString("session_cookies", "") ?: ""
 
         if (cookies.isEmpty()) {
-            SyncLogger.log(context, "⚠️ [COOKIE MISSING] No session cookies found. Stopping background sync.")
-            cancelPeriodicSync(context)
+            SyncLogger.log(context, "⚠️ [COOKIE MISSING] No session cookies found. Triggering Session Expired Notification.")
+            showSessionExpiredNotification(context)
             SyncLogger.log(context, "==================================================")
             return Result.success()
         }
@@ -162,17 +162,10 @@ class VehicleSyncWorker(
             val locationHeader = getConnection.getHeaderField("Location") ?: ""
             SyncLogger.log(context, "📡 [HTTP GET RESPONSE] Status Code: $responseCode, Location: $locationHeader")
 
-            if (responseCode == 401 || responseCode == 419 ||
-                ((responseCode in 300..399) && locationHeader.contains("login", ignoreCase = true))
-            ) {
+            // Any 3xx redirect, 401/403/419 auth error, or non-200 HTTP code means session is EXPIRED in background!
+            if (responseCode != HttpURLConnection.HTTP_OK) {
                 SyncLogger.log(context, "❌ [AUTH ERROR] GET status $responseCode (Location: $locationHeader). Session EXPIRED!")
                 showSessionExpiredNotification(context)
-                getConnection.disconnect()
-                return Result.success()
-            }
-
-            if (responseCode != HttpURLConnection.HTTP_OK) {
-                SyncLogger.log(context, "⚠️ [HTTP ERROR] Unexpected response status code: $responseCode")
                 getConnection.disconnect()
                 return Result.success()
             }
@@ -235,6 +228,20 @@ class VehicleSyncWorker(
                         return Result.success()
                     }
                     is AjaxFetchResult.Success -> {
+                        // Keep Android Chromium WebView CookieManager synchronized in background
+                        try {
+                            val cm = android.webkit.CookieManager.getInstance()
+                            cm.setAcceptCookie(true)
+                            val cookiePairs = cookies.split(";")
+                            for (pair in cookiePairs) {
+                                val trimmed = pair.trim()
+                                if (trimmed.isNotEmpty()) {
+                                    cm.setCookie("https://punjab.rescue1122.org", trimmed)
+                                }
+                            }
+                            cm.flush()
+                        } catch (_: Exception) {}
+
                         val outOfSyncVehicles = ajaxResult.outOfSyncVehicles
                         if (outOfSyncVehicles.isNotEmpty()) {
                             SyncLogger.log(context, "🚨 [OUT OF SYNC DETECTED] Found ${outOfSyncVehicles.size} Out-of-Sync Vehicle(s): $outOfSyncVehicles")

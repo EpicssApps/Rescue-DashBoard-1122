@@ -103,7 +103,7 @@ class VehicleAlarmReceiver : BroadcastReceiver() {
         if (action == VehicleSyncWorker.ACTION_OUT_OF_SYNC_ALARM) {
             val vehicles = intent.getStringArrayListExtra(VehicleSyncWorker.EXTRA_OUT_OF_SYNC_VEHICLES) ?: arrayListOf()
             val vehicleListStr = if (vehicles.isNotEmpty()) vehicles.joinToString(", ") else "Unknown Vehicle"
-            Log.w("Rescue1122Sync", "🔊 [ALARM RECEIVER] OUT OF SYNC ALARM FIRED for vehicle(s): $vehicleListStr")
+            SyncLogger.log(context, "🔊 [ALARM RECEIVER] Out of Sync Alarm Ringing for: $vehicleListStr")
 
             wakeUpAndPlayOutOfSyncAlarm(context, vehicleListStr)
             return

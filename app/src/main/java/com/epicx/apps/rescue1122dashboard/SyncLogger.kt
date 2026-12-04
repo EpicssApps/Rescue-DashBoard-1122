@@ -10,7 +10,7 @@ import java.util.Locale
 object SyncLogger {
     private const val TAG = "Rescue1122Sync"
     private const val LOG_FILE_NAME = "vehicle_sync_logs.txt"
-    private const val MAX_LOG_LINES = 500
+    private const val MAX_LOG_LINES = 1000
 
     fun log(context: Context, message: String) {
         Log.i(TAG, message)

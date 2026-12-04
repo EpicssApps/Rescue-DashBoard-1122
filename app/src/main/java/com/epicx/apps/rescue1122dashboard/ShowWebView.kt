@@ -63,8 +63,29 @@ class ShowWebView : Fragment(R.layout.show_web_view){
             password = SettingsFragment.password!!
         )
 
+        val cookieManager = android.webkit.CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        myWebView?.let { cookieManager.setAcceptThirdPartyCookies(it, true) }
+
+        val savedCookies = settingPreferences.getString("session_cookies", "") ?: ""
+        if (savedCookies.isNotEmpty()) {
+            val cookiePairs = savedCookies.split(";")
+            for (pair in cookiePairs) {
+                val trimmed = pair.trim()
+                if (trimmed.isNotEmpty()) {
+                    cookieManager.setCookie("https://punjab.rescue1122.org", trimmed)
+                }
+            }
+            cookieManager.flush()
+            SyncLogger.log(requireContext(), "🔑 [WEBVIEW INIT] Pre-injected ${cookiePairs.size} cookie pair(s) into CookieManager before loadUrl.")
+        } else {
+            SyncLogger.log(requireContext(), "⚠️ [WEBVIEW INIT] No saved cookies found in SharedPreferences.")
+        }
+
         val myWebSettings = myWebView?.settings
         myWebSettings?.javaScriptEnabled = true
+        myWebSettings?.domStorageEnabled = true
+        myWebSettings?.databaseEnabled = true
         myWebSettings?.loadWithOverviewMode = true
         myWebSettings?.useWideViewPort = true
         myWebSettings?.builtInZoomControls = true
@@ -233,7 +254,8 @@ class ShowWebView : Fragment(R.layout.show_web_view){
             if (url != null) {
                 try {
                     if (url.contains("/login", ignoreCase = true)) {
-                        SyncLogger.log(context, "⚠️ [WEBVIEW] User is on login page ($url)")
+                        SyncLogger.log(context, "⚠️ [WEBVIEW] User is on login page ($url). Session EXPIRED! Triggering notification.")
+                        VehicleSyncWorker.showSessionExpiredNotification(context)
                     } else {
                         val cookies = android.webkit.CookieManager.getInstance().getCookie(url)
                         if (!cookies.isNullOrEmpty() && (cookies.contains("laravel_session") || cookies.contains("XSRF-TOKEN") || cookies.length > 50)) {
@@ -243,12 +265,22 @@ class ShowWebView : Fragment(R.layout.show_web_view){
                                 .apply()
 
                             try {
-                                android.webkit.CookieManager.getInstance().setCookie("https://punjab.rescue1122.org", cookies)
-                                android.webkit.CookieManager.getInstance().flush()
+                                val cm = android.webkit.CookieManager.getInstance()
+                                cm.setAcceptCookie(true)
+                                val cookiePairs = cookies.split(";")
+                                for (pair in cookiePairs) {
+                                    val trimmed = pair.trim()
+                                    if (trimmed.isNotEmpty()) {
+                                        cm.setCookie("https://punjab.rescue1122.org", trimmed)
+                                    }
+                                }
+                                cm.flush()
                             } catch (_: Exception) {}
 
-                            SyncLogger.log(context, "🔑 [WEBVIEW] Captured valid session cookies (${cookies.length} chars) from URL: $url")
+                            SyncLogger.log(context, "🔑 [WEBVIEW] Captured & synced valid session cookies (${cookies.length} chars) from URL: $url")
                             VehicleSyncWorker.schedulePeriodicSync(context)
+                        } else {
+                            SyncLogger.log(context, "⚠️ [WEBVIEW] Page finished ($url) but no valid session cookies found.")
                         }
                     }
                 } catch (e: Exception) {
