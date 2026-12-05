@@ -87,7 +87,7 @@
     <string name="rate_us">Rate us</string>
     <string name="About">About</string>
     <string name="moreApps">More Apps</string>
-    <string name="aboutUS">Version App 1.2\nEmail ID:\n epicssapps@gmail.com</string>
+    <string name="aboutUS">Version App 1.4\nEmail ID:\n sajiiidali@gmail.com</string>
     <string name="settings">Settings</string>
     <string name="vehicles">Vehicles</string>
     <string name="vehiclesDiagnos">Vehicles\n Diagnoses</string>
@@ -112,12 +112,16 @@
     <string name="OnEmergency">On Emergency</string>
     <string name="OnProtocol">On Protocol</string>
     <string name="check_vehicle_status">Check Vehicle Status</string>
-    <string name="companyName">EpicX Apps</string>
+    <string name="companyName">RESCUE DASHBOARD</string>
     <string name="nav_header_desc">"Rescue 1122 "</string>
     <string name="nav_header_title">Rescue 1122</string>
     <string name="nav_header_subtitle">Rescue 1122 Vehicles DashBoard</string>
     <string name="privacyPolicy">Privacy Policy</string>
     <string name="checkUpdate">Check Update</string>
+    <string name="Update">Check Updates</string>
+    <string name="updateNow">Update Now</string>
+    <string name="app_up_to_date">App is up to date.</string>
+    <string name="update_check_failed">Unable to check for updates. Please check your internet connection.</string>
     <string name="vehicle_dashboard">Vehicles Dashboard</string>
     <string name="vehicle">Vehicles</string>
     <string name="Attendance">Attendance</string>
@@ -158,6 +162,16 @@
     <string name="check_out_of_sync_vehicles">Check Out of Sync Vehicles</string>
     <string name="exclude_vehicle_categories">Exclude Vehicle Categories</string>
     <string name="view_sync_debug_logs">View Sync Debug Logs</string>
+    <string name="vehicle_exclusion_filters">Vehicle Exclusion Filters</string>
+    <string name="select_vehicle_categories_to_ignore_from_out_of_sync_alarms">Select vehicle categories to ignore from out-of-sync alarms:</string>
+    <string name="fire_vehicles">🚒 Fire Vehicles</string>
+    <string name="rescue_vehicles">🛻 Rescue Vehicles</string>
+    <string name="bikes">🏍️ Bikes</string>
+    <string name="general_duty_vans">🚐 General Duty Vans</string>
+    <string name="rescue_boats">🚤 Rescue Boats</string>
+    <string name="air_ambulances">🚁 Air Ambulances</string>
+    <string name="specialized_vehicles">🚜 Specialized Vehicles</string>
+    <string name="custom_vehicle_prefixes_comma_separated">Custom Vehicle Prefixes (comma-separated)</string>
 
     <string-array name="locationItems">
         <item>RS-01 Bahawalnagar</item>

@@ -13,7 +13,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Vehicle Exclusion Filters"
+            android:text="@string/vehicle_exclusion_filters"
             android:textColor="?android:attr/textColorPrimary"
             android:textSize="17sp"
             android:textStyle="bold"
@@ -22,7 +22,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Select vehicle categories to ignore from out-of-sync alarms:"
+            android:text="@string/select_vehicle_categories_to_ignore_from_out_of_sync_alarms"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="13sp"
             android:layout_marginBottom="12dp" />
@@ -45,7 +45,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🚑 Ambulances (BNA-, AMB)"
+                    android:text="🚑 Ambulances"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -53,7 +53,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🚒 Firetrucks (BNF-, FIRE)"
+                    android:text="@string/fire_vehicles"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -61,7 +61,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🛻 Rescue Vehicles (BNR-, RESCUE)"
+                    android:text="@string/rescue_vehicles"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -69,7 +69,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🏍️ Rescue Bikes (BNB-, BIKE)"
+                    android:text="@string/bikes"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -77,7 +77,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🚐 General Duty Vans (BNG-, GDV)"
+                    android:text="@string/general_duty_vans"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -85,7 +85,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🚤 Rescue Boats (BWN-BT-, BOAT)"
+                    android:text="@string/rescue_boats"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -93,7 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🚁 Air Ambulances (AIR-AMB)"
+                    android:text="@string/air_ambulances"
                     android:textSize="14sp" />
 
                 <CheckBox
@@ -101,7 +101,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="2dp"
-                    android:text="🚜 Specialized Vehicles (SPEC)"
+                    android:text="@string/specialized_vehicles"
                     android:textSize="14sp" />
 
             </LinearLayout>
@@ -111,7 +111,7 @@
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Custom Vehicle Prefixes (comma-separated)"
+            android:hint="@string/custom_vehicle_prefixes_comma_separated"
             app:helperText="e.g. KLR-, ABC-01">
 
             <com.google.android.material.textfield.TextInputEditText

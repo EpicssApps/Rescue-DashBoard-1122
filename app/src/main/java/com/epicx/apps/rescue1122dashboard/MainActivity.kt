@@ -17,6 +17,7 @@ import android.provider.Settings
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -32,6 +33,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.navigation.NavigationView
 import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
 
 class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelectedListener {
     private lateinit var appBarConfiguration: AppBarConfiguration
@@ -93,6 +99,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         if (cookies.isNotEmpty()) {
             VehicleSyncWorker.schedulePeriodicSync(this)
         }
+
+        checkUpdateAsync(isManual = false)
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -111,10 +119,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 showExcludeVehiclesDialog()
                 return true
             }
-            R.id.view_sync_logs -> {
+          /*  R.id.view_sync_logs -> {
                 showSyncLogsDialog()
                 return true
-            }
+            }*/
             R.id.reset -> {
                 resetUserNamePassword()
                 return true
@@ -233,7 +241,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 //                privacyPolicy()
             }
             R.id.checkUpdate->{
-                rateUs()
+                checkUpdateAsync(isManual = true)
             }
             R.id.aboutUs->{
                 aboutUs()
@@ -256,6 +264,101 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
                 Uri.parse("http://play.google.com/store/apps/details?id=$packageName")
             )
         )
+    }
+
+    private fun getAppVersionName(): String? {
+        return try {
+            val packageInfo = packageManager.getPackageInfo(packageName, 0)
+            packageInfo.versionName
+        } catch (e: PackageManager.NameNotFoundException) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    private fun checkUpdateAsync(isManual: Boolean = false) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val document = Jsoup.connect("https://sites.google.com/view/rescue-dashboard/home")
+                    .userAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Mobile Safari/537.36")
+                    .timeout(10000)
+                    .get()
+                if (isFinishing || isDestroyed) return@launch
+
+                val elements = document.getElementsByClass("C9DxTc")
+                if (elements.size >= 5) {
+                    val appVersion = elements[2].text().trim()
+                    val isUpdateAvailableStr = elements[4].text().trim()
+                    val updateMessage = if (elements.size > 6 && elements[6].text().isNotBlank()) {
+                        elements[6].text().trim()
+                    } else {
+                        "New update is available. Please update to the latest version."
+                    }
+                    val currentVersion = getAppVersionName()
+
+                    val isAvailable = isUpdateAvailableStr.equals("yes", ignoreCase = true)
+
+                    withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) {
+                            if (isAvailable && currentVersion != appVersion) {
+                                goToUpdate(updateMessage)
+                            } else if (isManual) {
+                                android.widget.Toast.makeText(
+                                    this@MainActivity,
+                                    getString(R.string.app_up_to_date),
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                } else if (isManual) {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.update_check_failed),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                if (isManual) {
+                    withContext(Dispatchers.Main) {
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.update_check_failed),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun goToUpdate(updateMessage: String) {
+        MaterialAlertDialogBuilder(this, R.style.MaterialAlertDialog)
+            .setIcon(R.drawable.update)
+            .setTitle(resources.getString(R.string.Update))
+            .setMessage(updateMessage)
+            .setCancelable(false)
+            .setPositiveButton(resources.getString(R.string.updateNow)) { dialog, _ ->
+                dialog.dismiss()
+                try {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            "market://details?id=$packageName".toUri()
+                        )
+                    )
+                } catch (e: Exception) {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            "http://play.google.com/store/apps/details?id=$packageName".toUri()
+                        )
+                    )
+                }
+            }.show()
     }
 
     private fun isNetworkConnected(): Boolean {
